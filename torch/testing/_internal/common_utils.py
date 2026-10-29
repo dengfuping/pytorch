@@ -4252,6 +4252,16 @@ class TestCase(expecttest.TestCase):
                 print(str(rte), file=sys.stderr)
                 return True
             return False
+        elif torch.xpu.is_initialized():
+            # XPU device side error will cause subsequence test cases to fail.
+            # stop entire test suite if catches RuntimeError during torch.xpu.synchronize().
+            try:
+                torch.xpu.synchronize()
+            except RuntimeError as rte:
+                print("TEST SUITE EARLY TERMINATION due to torch.xpu.synchronize() failure", file=sys.stderr)
+                print(str(rte), file=sys.stderr)
+                return True
+            return False
         else:
             return False
 
