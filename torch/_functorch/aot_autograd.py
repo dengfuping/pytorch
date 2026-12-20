@@ -4,6 +4,7 @@ import contextlib
 import dataclasses
 import itertools
 import time
+import weakref
 from contextlib import nullcontext
 from functools import wraps
 from typing import Any, cast, Literal, TYPE_CHECKING
@@ -173,6 +174,12 @@ _P = ParamSpec("_P")
 _R = TypeVar("_R")
 
 zip = strict_zip
+
+# The Dynamo backend id of each callable aot_module_simplified returned, so
+# precompile can tell that callable from a wrapper a backend returned around it.
+_backend_id_of_returned: weakref.WeakKeyDictionary[Callable[..., Any], str] = (
+    weakref.WeakKeyDictionary()
+)
 
 # This global counter increments every time we compile a graph with
 # AOTAutograd.  You can use this to correlate runtime error messages
@@ -1301,6 +1308,8 @@ def aot_module_simplified(
             return None
 
     forward.serialize = grab_serialize_fn(forward)  # type: ignore[attr-defined]
+    if aot_config.precompile_backend_id is not None:
+        _backend_id_of_returned[forward] = aot_config.precompile_backend_id
     return forward
 
 
